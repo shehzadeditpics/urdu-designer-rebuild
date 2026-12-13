@@ -1,0 +1,63 @@
+
+name: Build Urdu Designer APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download project ZIP
+        run: |
+          curl -fL --retry 3 \
+            "https://github.com/shehzadeditpics/urdu-designer-rebuild/releases/download/v1.0.0/Urdu_Designer_AndroidStudio_Project.zip" \
+            -o project.zip
+          unzip -q project.zip
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        working-directory: Urdu_Designer_AndroidStudio_Project
+        run: npm install --no-audit --no-fund
+
+      - name: Sync Android
+        working-directory: Urdu_Designer_AndroidStudio_Project
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: Urdu_Designer_AndroidStudio_Project
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Urdu-Designer-APK
+          path: Urdu_Designer_AndroidStudio_Project/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
