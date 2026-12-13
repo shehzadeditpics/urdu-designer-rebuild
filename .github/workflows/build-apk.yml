@@ -1,3 +1,4 @@
+
 name: Build Urdu Designer APK
 
 on:
@@ -22,6 +23,15 @@ jobs:
             -o project.zip
           unzip -q -o project.zip
 
+      - name: Detect project folder
+        run: |
+          PROJECT_FILE=$(find . -name package.json -not -path './.git/*' -print -quit)
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "package.json not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> "$GITHUB_ENV"
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -30,10 +40,8 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
 
-      - name: Install Android SDK packages
+      - name: Install SDK packages
         run: |
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
@@ -43,16 +51,18 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        working-directory: Urdu_Designer_AndroidStudio_Project
-        run: npm install --no-audit --no-fund
+        run: |
+          cd "$PROJECT_DIR"
+          npm install --no-audit --no-fund
 
       - name: Sync Android
-        working-directory: Urdu_Designer_AndroidStudio_Project
-        run: npx cap sync android
+        run: |
+          cd "$PROJECT_DIR"
+          npx cap sync android
 
       - name: Build APK
-        working-directory: Urdu_Designer_AndroidStudio_Project
         run: |
+          cd "$PROJECT_DIR"
           chmod +x android/gradlew
           cd android
           ./gradlew --no-daemon assembleDebug
@@ -61,6 +71,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Urdu-Designer-APK
-          path: Urdu_Designer_AndroidStudio_Project/android/app/build/outputs/apk/debug/*.apk
+          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
