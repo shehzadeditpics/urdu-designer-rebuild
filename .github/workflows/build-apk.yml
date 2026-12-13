@@ -18,7 +18,7 @@ jobs:
       - name: Download project ZIP
         run: |
           curl -fL --retry 3 \
-            "https://github.com/shehzadeditpics/urdu-designer-rebuild/releases/download/REPLACE_TAG/REPLACE_FILE.zip" \
+            "https://github.com/shehzadeditpics/urdu-designer-rebuild/releases/download/v1.0.0/Urdu_Designer_AndroidStudio_Project.zip" \
             -o project.zip
           unzip -q -o project.zip
 
